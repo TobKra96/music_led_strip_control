@@ -33,3 +33,7 @@ package-lock.json
 
 server/libs/config_.json
 .vscode/
+
+# misc
+devices.json
+RASPPISSD.md
