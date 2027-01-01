@@ -73,6 +73,101 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5>Schedules</h5>
+                            </div>
+                            <div class="card-block">
+                                <p>Turn a device or group of devices on and off at set times. Schedules use this computer's local time and keep running after a restart.</p>
+                                <div id="schedule_list" class="mb-4">
+                                    <p id="schedule_empty" class="mb-0 text-muted">No schedules yet.</p>
+                                </div>
+                                <hr>
+                                <h5 id="schedule_form_title">Add Schedule</h5>
+                                <input type="hidden" id="schedule_id" value="">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="schedule_name">Name</label>
+                                            <input id="schedule_name" class="form-control" type="text" maxlength="75" placeholder="Evening lights">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="schedule_target">Device or Group</label>
+                                            <select id="schedule_target" class="form-control">
+                                                <option value="all_devices">All Devices</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="schedule_on_time">Turn On</label>
+                                            <input id="schedule_on_time" class="form-control" type="time" value="18:00">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="schedule_off_time">Turn Off</label>
+                                            <input id="schedule_off_time" class="form-control" type="time" value="23:00">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="schedule_on_effect">Effect When On</label>
+                                            <select id="schedule_on_effect" class="form-control"></select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Days</label>
+                                            <div id="schedule_days" class="schedule_days">
+                                                <div class="custom-control custom-checkbox custom-control-inline">
+                                                    <input type="checkbox" class="custom-control-input schedule_day" id="schedule_day_mon" value="mon" checked>
+                                                    <label class="custom-control-label" for="schedule_day_mon">Mon</label>
+                                                </div>
+                                                <div class="custom-control custom-checkbox custom-control-inline">
+                                                    <input type="checkbox" class="custom-control-input schedule_day" id="schedule_day_tue" value="tue" checked>
+                                                    <label class="custom-control-label" for="schedule_day_tue">Tue</label>
+                                                </div>
+                                                <div class="custom-control custom-checkbox custom-control-inline">
+                                                    <input type="checkbox" class="custom-control-input schedule_day" id="schedule_day_wed" value="wed" checked>
+                                                    <label class="custom-control-label" for="schedule_day_wed">Wed</label>
+                                                </div>
+                                                <div class="custom-control custom-checkbox custom-control-inline">
+                                                    <input type="checkbox" class="custom-control-input schedule_day" id="schedule_day_thu" value="thu" checked>
+                                                    <label class="custom-control-label" for="schedule_day_thu">Thu</label>
+                                                </div>
+                                                <div class="custom-control custom-checkbox custom-control-inline">
+                                                    <input type="checkbox" class="custom-control-input schedule_day" id="schedule_day_fri" value="fri" checked>
+                                                    <label class="custom-control-label" for="schedule_day_fri">Fri</label>
+                                                </div>
+                                                <div class="custom-control custom-checkbox custom-control-inline">
+                                                    <input type="checkbox" class="custom-control-input schedule_day" id="schedule_day_sat" value="sat" checked>
+                                                    <label class="custom-control-label" for="schedule_day_sat">Sat</label>
+                                                </div>
+                                                <div class="custom-control custom-checkbox custom-control-inline">
+                                                    <input type="checkbox" class="custom-control-input schedule_day" id="schedule_day_sun" value="sun" checked>
+                                                    <label class="custom-control-label" for="schedule_day_sun">Sun</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-12">
+                                        <div class="custom-control custom-checkbox my-2">
+                                            <input type="checkbox" class="custom-control-input" id="schedule_enabled" checked>
+                                            <label class="custom-control-label" for="schedule_enabled">Enable Schedule</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-2 d-flex flex-md-row flex-column justify-content-md-end">
+                                    <button type="button" id="cancel_schedule_btn" class="btn btn-secondary m-0 mb-3 mb-md-0 d-none">Cancel</button>
+                                    <button type="button" id="save_schedule_btn" class="btn btn-success m-0 ml-md-3">Add Schedule</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     <div class="col-md-12 col-lg-8">
                         <form id="settingsForm" action method="post" novalidate autocomplete="off">
                             <div class="card">

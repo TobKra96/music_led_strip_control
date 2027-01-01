@@ -7,6 +7,9 @@ valid_device_id = r"^(device_)(?:0|[1-9]\d{0,1})$"
 valid_group_id = r"^(group_)(?:0|[1-9]\d{0,1})$"
 """ Only `group_0` to `group_99` are allowed. """
 
+valid_schedule_id = r"^(schedule_)(?:0|[1-9]\d{0,1})$"
+""" Only `schedule_0` to `schedule_99` are allowed. """
+
 valid_setting_key = r"^[a-zA-Z0-9]+(?:_[a-zA-Z0-9]+)*$"
 """ Only alphanumeric characters and underscores are allowed. """
 
@@ -26,6 +29,11 @@ valid_device_id_type = {
 valid_group_id_type = {
     "type": "string",
     "pattern": valid_group_id,
+}
+
+valid_schedule_id_type = {
+    "type": "string",
+    "pattern": valid_schedule_id,
 }
 
 valid_setting_key_type = {

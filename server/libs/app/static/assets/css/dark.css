@@ -1199,6 +1199,11 @@ Navbar from style.css without navbar-dark
     opacity: 0.1;
 }
 
+/* Schedule list items */
+.dark .schedule_item {
+    border-color: var(--slate-700);
+}
+
 /* Checkbox */
 .dark .custom-control-label::before {
     background-color: var(--slate-500);

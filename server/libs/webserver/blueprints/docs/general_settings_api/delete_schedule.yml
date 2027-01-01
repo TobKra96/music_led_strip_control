@@ -1,0 +1,32 @@
+Delete a power schedule
+---
+tags:
+  - Settings
+
+requestBody:
+  description: "Schedule id to delete."
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required:
+          - schedule
+        properties:
+          schedule:
+            type: string
+      examples:
+        example1:
+          summary: Delete schedule_0
+          value:
+            schedule: schedule_0
+
+responses:
+  200:
+    description: OK
+
+  404:
+    description: Not Found
+
+  422:
+    description: Unprocessable Entity

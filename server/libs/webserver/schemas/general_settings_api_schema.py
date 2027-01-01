@@ -1,5 +1,10 @@
-from libs.webserver.schemas.config_validator_service import effect_enum, general_settings_schema, remove_required_keys
-from libs.webserver.schemas.custom_types import valid_group_id_type
+from libs.webserver.schemas.config_validator_service import (
+    effect_enum,
+    general_settings_schema,
+    remove_required_keys,
+    schedule_schema,
+)
+from libs.webserver.schemas.custom_types import valid_group_id_type, valid_schedule_id_type
 
 _GENERAL_SETTINGS_SCHEMA_PARSED = remove_required_keys(general_settings_schema)
 """ Parsed general settings schema. Using schema from config validator service to avoid duplication. """
@@ -23,6 +28,7 @@ ONE_GENERAL_SETTING_SCHEMA = {
                 "min_volume_threshold",
                 "n_fft_bins",
                 "n_rolling_history",
+                "schedules",
                 "webserver_port",
             ],
         },
@@ -87,3 +93,29 @@ APPLY_GROUP_CONTROLS_SCHEMA = {
     },
 }
 """ Schema for `POST /api/settings/general/group`. """
+
+
+CREATE_SCHEDULE_SCHEMA = schedule_schema
+""" Schema for `POST /api/settings/general/schedules`. """
+
+
+UPDATE_SCHEDULE_SCHEMA = {
+    "type": "object",
+    "required": ["schedule", *schedule_schema["required"]],
+    "properties": {
+        "schedule": valid_schedule_id_type,
+        **schedule_schema["properties"],
+    },
+    "additionalProperties": False,
+}
+""" Schema for `PUT /api/settings/general/schedules`. """
+
+
+DELETE_SCHEDULE_SCHEMA = {
+    "type": "object",
+    "required": ["schedule"],
+    "properties": {
+        "schedule": valid_schedule_id_type,
+    },
+}
+""" Schema for `DELETE /api/settings/general/schedules`. """
