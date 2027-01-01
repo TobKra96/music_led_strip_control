@@ -38,13 +38,14 @@ def handle_config_errors(func):
 def update(orig: dict, new: dict) -> dict:
     """Update a dict recursively with new values.
 
-    Also, overwrite `device_groups` without keeping old values.
+    Also, overwrite `device_groups` and `schedules` without keeping old values.
 
     https://stackoverflow.com/questions/3232943.
     """
     for k, v in new.items():
-        if k == "device_groups":
+        if k in {"device_groups", "schedules"}:
             orig[k] = v
+            continue
         if isinstance(v, Mapping):
             orig[k] = update(orig.get(k, {}), v)
         else:

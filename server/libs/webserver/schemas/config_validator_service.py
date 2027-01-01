@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from jsonschema import Draft202012Validator, validate  # noqa: F401
-from libs.webserver.schemas.custom_types import valid_device_id, valid_group_id, valid_name_type
+from libs.webserver.schemas.custom_types import valid_device_id, valid_group_id, valid_name_type, valid_schedule_id
 from loguru import logger
 
 # Enums
@@ -91,6 +91,20 @@ log_level_enum = [
     "error",
     "critical"
 ]
+
+schedule_day_enum = [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri",
+    "sat",
+    "sun"
+]
+
+schedule_time_pattern = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+schedule_on_effect_enum = effect_enum
 
 # Schemas
 effect_schema = {
@@ -1612,11 +1626,77 @@ device_configs_schema = {
     }
 }
 
+schedule_schema = {
+    "type": "object",
+    "additionalProperties": False,
+    "maxProperties": 7,
+    "minProperties": 7,
+    "required": [
+        "days",
+        "enabled",
+        "name",
+        "off_time",
+        "on_effect",
+        "on_time",
+        "target"
+    ],
+    "properties": {
+        "days": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": True,
+            "items": {
+                "enum": schedule_day_enum
+            }
+        },
+        "enabled": {"type": "boolean"},
+        "name": valid_name_type,
+        "off_time": {
+            "type": "string",
+            "pattern": schedule_time_pattern
+        },
+        "on_effect": {
+            "enum": schedule_on_effect_enum
+        },
+        "on_time": {
+            "type": "string",
+            "pattern": schedule_time_pattern
+        },
+        "target": {
+            "anyOf": [
+                {
+                    "type": "string",
+                    "pattern": valid_device_id
+                },
+                {
+                    "type": "string",
+                    "pattern": valid_group_id
+                },
+                {
+                    "type": "string",
+                    "enum": ["all_devices"]
+                }
+            ]
+        }
+    }
+}
+
+schedules_schema = {
+    "type": "object",
+    "additionalProperties": False,
+    "maxProperties": 100,
+    "minProperties": 0,
+    "patternProperties": {
+        valid_schedule_id: schedule_schema
+    }
+}
+
 general_settings_schema = {
     "type": "object",
     "additionalProperties": False,
-    "maxProperties": 13,
-    "minProperties": 13,
+    "maxProperties": 14,
+    "minProperties": 14,
     "required": [
         "default_sample_rate",
         "device_groups",
@@ -1630,6 +1710,7 @@ general_settings_schema = {
         "min_volume_threshold",
         "n_fft_bins",
         "n_rolling_history",
+        "schedules",
         "webserver_port"
     ],
     "properties": {
@@ -1687,6 +1768,7 @@ general_settings_schema = {
             "type": "integer",
             "multipleOf": 2
         },
+        "schedules": schedules_schema,
         "webserver_port": {
             "type": "integer",
             "minimum": 0,

@@ -302,6 +302,30 @@ select.gradients {
     cursor: pointer;
 }
 
+/* Keep schedule day checkboxes on one wrapping row */
+.schedule_days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    min-height: calc(2.55rem + 2px);
+    align-items: center;
+}
+
+.schedule_item {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.schedule_item:last-child {
+    margin-bottom: 0;
+}
+
+.schedule_item_disabled {
+    opacity: 0.65;
+}
+
 /* Theme button */
 #theme-indicator {
     font-size: 1.3rem;

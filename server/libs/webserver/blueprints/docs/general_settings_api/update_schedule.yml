@@ -1,0 +1,50 @@
+Update a power schedule
+---
+tags:
+  - Settings
+
+requestBody:
+  description: "Updated schedule values. Include the schedule id."
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required:
+          - schedule
+          - name
+          - enabled
+          - target
+          - on_time
+          - off_time
+          - days
+          - on_effect
+        properties:
+          schedule:
+            type: string
+          name:
+            type: string
+          enabled:
+            type: boolean
+          target:
+            type: string
+          on_time:
+            type: string
+          off_time:
+            type: string
+          days:
+            type: array
+            items:
+              type: string
+          on_effect:
+            type: string
+
+responses:
+  200:
+    description: OK
+
+  404:
+    description: Not Found
+
+  422:
+    description: Unprocessable Entity

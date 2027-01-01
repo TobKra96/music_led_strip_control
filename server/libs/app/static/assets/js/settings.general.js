@@ -46,6 +46,9 @@ $(() => {
         tagin.clearTags();
         $.each(settings, (key, value) => {
             const el = $(`#${key}`);
+            if (!el.length) {
+                return;
+            }
             if (el.is(':checkbox')) {
                 el.prop('checked', value);
             } else if (el.is('select')) {
@@ -122,6 +125,8 @@ $(() => {
                 contentType: 'application/json;charset=UTF-8'
             }).done((data) => {
                 console.log(`Removing any stray device groups:\n\n${JSON.stringify(data, null, '\t')}`);
+                loadScheduleTargets();
+                loadSchedules();
             });
 
         }).fail((data) => {
@@ -202,6 +207,9 @@ $(() => {
             contentType: 'application/json;charset=UTF-8'
         }).done(() => {
             getLocalSettings();
+            loadScheduleTargets();
+            loadSchedules();
+            resetScheduleForm();
             console.log('Settings reset successfully.');
             new Toast('General settings reset to default.').success();
         }).fail((data) => {
@@ -234,6 +242,9 @@ $(() => {
             type: 'POST'
         }).done(() => {
             getLocalSettings();
+            loadScheduleTargets();
+            loadSchedules();
+            resetScheduleForm();
             console.log('General settings imported.');
             new Toast('General settings imported.').success();
         }).fail((data) => {
@@ -323,6 +334,301 @@ $(() => {
         });
     }
 
+    const scheduleDays = [
+        ['mon', 'Mon'],
+        ['tue', 'Tue'],
+        ['wed', 'Wed'],
+        ['thu', 'Thu'],
+        ['fri', 'Fri'],
+        ['sat', 'Sat'],
+        ['sun', 'Sun'],
+    ];
+    /** @type {Object.<string, string>} */
+    let scheduleTargetNames = { all_devices: 'All Devices' };
+    /** @type {Object.<string, string>} */
+    let scheduleEffectNames = {};
+    /** @type {Object.<string, object>} */
+    let currentSchedules = {};
+
+    /**
+     * Fill an effect dropdown, optionally omitting Off.
+     * @param {JQuery} effectSelect
+     * @param {{non_music: Object.<string, string>, music: Object.<string, string>, special: Object.<string, string>}} effects
+     * @param {boolean} includeOff
+     */
+    const populateEffectSelect = (effectSelect, effects, includeOff) => {
+        const groups = [
+            ['Non-Music Effects', effects.non_music],
+            ['Music Effects', effects.music],
+        ];
+        if (includeOff) {
+            groups.push(['Special Effects', effects.special]);
+        }
+
+        effectSelect.empty();
+        groups.forEach(([label, options]) => {
+            const optgroup = $(`<optgroup label="${label}"></optgroup>`);
+            $.each(options, (effectId, effectName) => {
+                optgroup.append(`<option value="${effectId}">${effectName}</option>`);
+                scheduleEffectNames[effectId] = effectName;
+            });
+            effectSelect.append(optgroup);
+        });
+    }
+
+    /**
+     * Fill the schedule target dropdown with all devices, groups, and devices.
+     * @param {Object.<string, string>} groups
+     * @param {{id: string, name: string}[]} devices
+     */
+    const populateScheduleTargets = (groups, devices) => {
+        const targetSelect = $('#schedule_target');
+        const selected = targetSelect.val() || 'all_devices';
+
+        scheduleTargetNames = { all_devices: 'All Devices' };
+        targetSelect.empty().append('<option value="all_devices">All Devices</option>');
+
+        const groupEntries = Object.entries(groups);
+        if (groupEntries.length) {
+            const groupOptions = $('<optgroup label="Groups"></optgroup>');
+            groupEntries.forEach(([groupId, groupName]) => {
+                scheduleTargetNames[groupId] = groupName;
+                groupOptions.append(`<option value="${groupId}">${groupName}</option>`);
+            });
+            targetSelect.append(groupOptions);
+        }
+
+        if (devices.length) {
+            const deviceOptions = $('<optgroup label="Devices"></optgroup>');
+            devices.forEach((device) => {
+                scheduleTargetNames[device.id] = device.name;
+                deviceOptions.append(`<option value="${device.id}">${device.name}</option>`);
+            });
+            targetSelect.append(deviceOptions);
+        }
+
+        targetSelect.val(targetSelect.find(`option[value="${selected}"]`).length ? selected : 'all_devices');
+    }
+
+    /**
+     * Format selected schedule days for the list.
+     * @param {string[]} days
+     * @return {string}
+     */
+    const formatScheduleDays = (days) => {
+        if (days.length === 7) {
+            return 'Every day';
+        }
+        return scheduleDays.filter(([day]) => days.includes(day)).map(([, label]) => label).join(', ');
+    }
+
+    /**
+     * Normalize a time input value to HH:MM.
+     * @param {string} value
+     * @return {string}
+     */
+    const normalizeTime = (value) => (value || '').slice(0, 5);
+
+    /**
+     * Reset the schedule form to create mode.
+     */
+    const resetScheduleForm = () => {
+        $('#schedule_id').val('');
+        $('#schedule_name').val('');
+        $('#schedule_target').val('all_devices');
+        $('#schedule_on_time').val('18:00');
+        $('#schedule_off_time').val('23:00');
+        if ($('#schedule_on_effect option').length) {
+            $('#schedule_on_effect').prop('selectedIndex', 0);
+        }
+        $('.schedule_day').prop('checked', true);
+        $('#schedule_enabled').prop('checked', true);
+        $('#schedule_form_title').text('Add Schedule');
+        $('#save_schedule_btn').text('Add Schedule');
+        $('#cancel_schedule_btn').addClass('d-none');
+    }
+
+    /**
+     * Fill the schedule form from an existing schedule.
+     * @param {string} scheduleId
+     */
+    const editSchedule = (scheduleId) => {
+        const schedule = currentSchedules[scheduleId];
+        if (!schedule) {
+            return;
+        }
+
+        $('#schedule_id').val(scheduleId);
+        $('#schedule_name').val(schedule.name);
+        $('#schedule_target').val(schedule.target);
+        $('#schedule_on_time').val(schedule.on_time);
+        $('#schedule_off_time').val(schedule.off_time);
+        $('#schedule_on_effect').val(schedule.on_effect);
+        $('.schedule_day').each((_, element) => {
+            $(element).prop('checked', schedule.days.includes(element.value));
+        });
+        $('#schedule_enabled').prop('checked', schedule.enabled);
+        $('#schedule_form_title').text('Edit Schedule');
+        $('#save_schedule_btn').text('Save Schedule');
+        $('#cancel_schedule_btn').removeClass('d-none');
+        $('#schedule_name').trigger('focus');
+    }
+
+    /**
+     * Render the saved schedule list.
+     * @param {Object.<string, object>} schedules
+     */
+    const renderSchedules = (schedules) => {
+        currentSchedules = schedules;
+        const list = $('#schedule_list');
+        list.empty();
+
+        const scheduleIds = Object.keys(schedules);
+        if (!scheduleIds.length) {
+            list.append('<p id="schedule_empty" class="mb-0 text-muted">No schedules yet.</p>');
+            return;
+        }
+
+        scheduleIds.forEach((scheduleId) => {
+            const schedule = schedules[scheduleId];
+            const targetName = scheduleTargetNames[schedule.target] || schedule.target;
+            const effectName = scheduleEffectNames[schedule.on_effect] || schedule.on_effect;
+            const overnight = schedule.off_time < schedule.on_time ? ' · overnight' : '';
+            const item = $(`
+                <div class="schedule_item ${schedule.enabled ? '' : 'schedule_item_disabled'}" data-schedule-id="${scheduleId}">
+                    <div class="d-flex flex-md-row flex-column justify-content-between align-items-md-center">
+                        <div>
+                            <strong>${$('<div>').text(schedule.name).html()}</strong>
+                            <span class="badge ${schedule.enabled ? 'badge_green' : 'badge-secondary'} ml-2">${schedule.enabled ? 'On' : 'Off'}</span>
+                            <div class="text-muted mt-1">${$('<div>').text(targetName).html()} · ${schedule.on_time}–${schedule.off_time}${overnight} · ${formatScheduleDays(schedule.days)} · ${effectName}</div>
+                        </div>
+                        <div class="mt-2 mt-md-0">
+                            <button type="button" class="btn btn-sm btn-primary schedule_edit_btn m-0">Edit</button>
+                            <button type="button" class="btn btn-sm btn-danger schedule_delete_btn m-0 ml-2">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            `);
+            list.append(item);
+        });
+    }
+
+    /**
+     * Collect the schedule form values.
+     * @return {object|null}
+     */
+    const readScheduleForm = () => {
+        const name = $('#schedule_name').val().trim();
+        const days = $('.schedule_day:checked').map((_, element) => element.value).get();
+        const onTime = normalizeTime($('#schedule_on_time').val());
+        const offTime = normalizeTime($('#schedule_off_time').val());
+
+        if (!name) {
+            new Toast('Enter a schedule name.').error();
+            return null;
+        }
+        if (!onTime || !offTime) {
+            new Toast('Choose on and off times.').error();
+            return null;
+        }
+        if (onTime === offTime) {
+            new Toast('On and off times must be different.').error();
+            return null;
+        }
+        if (!days.length) {
+            new Toast('Select at least one day.').error();
+            return null;
+        }
+
+        return {
+            name,
+            enabled: $('#schedule_enabled').prop('checked'),
+            target: $('#schedule_target').val(),
+            on_time: onTime,
+            off_time: offTime,
+            days,
+            on_effect: $('#schedule_on_effect').val(),
+        };
+    }
+
+    /**
+     * Load devices and groups into the schedule target dropdown.
+     */
+    const loadScheduleTargets = () => {
+        Promise.all([
+            $.ajax('/api/system/groups'),
+            $.ajax('/api/system/devices')
+        ]).then(([groups, devices]) => {
+            populateScheduleTargets(groups.groups, devices);
+            renderSchedules(currentSchedules);
+        }).catch((data) => {
+            console.log(`Error while loading schedule targets. Error:\n\n${data.responseText || data}`);
+            new Toast('Error while loading schedule targets.').error();
+        });
+    }
+
+    /**
+     * Load saved schedules from the API.
+     */
+    const loadSchedules = () => {
+        $.ajax('/api/settings/general/schedules').done((data) => {
+            renderSchedules(data.schedules || {});
+        }).fail((data) => {
+            console.log(`Error while loading schedules. Error:\n\n${data.responseText}`);
+            new Toast('Error while loading schedules.').error();
+        });
+    }
+
+    /**
+     * Create or update a schedule from the form.
+     */
+    const saveSchedule = () => {
+        const schedule = readScheduleForm();
+        if (!schedule) {
+            return;
+        }
+
+        const scheduleId = $('#schedule_id').val();
+        const isUpdate = Boolean(scheduleId);
+        const payload = isUpdate ? { schedule: scheduleId, ...schedule } : schedule;
+
+        $.ajax({
+            url: '/api/settings/general/schedules',
+            type: isUpdate ? 'PUT' : 'POST',
+            data: JSON.stringify(payload),
+            contentType: 'application/json;charset=UTF-8'
+        }).done(() => {
+            new Toast(isUpdate ? 'Schedule updated.' : 'Schedule saved.').success();
+            resetScheduleForm();
+            loadSchedules();
+        }).fail((data) => {
+            console.log(`Error while saving schedule. Error:\n\n${data.responseText}`);
+            new Toast('Error while saving schedule.').error();
+        });
+    }
+
+    /**
+     * Delete a saved schedule.
+     * @param {string} scheduleId
+     */
+    const deleteSchedule = (scheduleId) => {
+        $.ajax({
+            url: '/api/settings/general/schedules',
+            type: 'DELETE',
+            data: JSON.stringify({ schedule: scheduleId }),
+            contentType: 'application/json;charset=UTF-8'
+        }).done(() => {
+            new Toast('Schedule deleted.').success();
+            if ($('#schedule_id').val() === scheduleId) {
+                resetScheduleForm();
+            }
+            loadSchedules();
+        }).fail((data) => {
+            console.log(`Error while deleting schedule. Error:\n\n${data.responseText}`);
+            new Toast('Error while deleting schedule.').error();
+        });
+    }
+
     Promise.all(promises).then(() => {
         getLocalSettings();
     }).catch((data) => {
@@ -332,11 +638,15 @@ $(() => {
 
     Promise.all([
         $.ajax('/api/resources/effects'),
-        $.ajax('/api/system/groups')
-    ]).then(([effects, groups]) => {
+        $.ajax('/api/system/groups'),
+        $.ajax('/api/system/devices')
+    ]).then(([effects, groups, devices]) => {
         populateGroupEffects(effects);
+        populateEffectSelect($('#schedule_on_effect'), effects, false);
         populateGroups(groups.groups);
+        populateScheduleTargets(groups.groups, devices);
         loadGroupControls();
+        loadSchedules();
     }).catch((data) => {
         console.log(data);
         $('#apply_group_btn').prop('disabled', true);
@@ -353,6 +663,22 @@ $(() => {
 
     $('#apply_group_btn').on('click', () => {
         applyGroupControls();
+    });
+
+    $('#save_schedule_btn').on('click', () => {
+        saveSchedule();
+    });
+
+    $('#cancel_schedule_btn').on('click', () => {
+        resetScheduleForm();
+    });
+
+    $('#schedule_list').on('click', '.schedule_edit_btn', (e) => {
+        editSchedule($(e.currentTarget).closest('.schedule_item').attr('data-schedule-id'));
+    });
+
+    $('#schedule_list').on('click', '.schedule_delete_btn', (e) => {
+        deleteSchedule($(e.currentTarget).closest('.schedule_item').attr('data-schedule-id'));
     });
 
     $('#save_btn').on('click', () => {

@@ -1,0 +1,21 @@
+Return power schedules
+---
+tags:
+  - Settings
+
+responses:
+  200:
+    description: OK
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - schedules
+          properties:
+            schedules:
+              type: object
+              description: Schedule ID
+              additionalProperties:
+                type: object
+              maxProperties: 100

@@ -6,19 +6,25 @@ from flask_openapi import swag_from
 from libs.webserver.executer import Executer
 from libs.webserver.executer_base import validate_schema
 from libs.webserver.messages import (
+    BadRequest,
     ConfigFileImported,
     ConfigFileNotFound,
     DeviceNotFound,
     DuplicateItem,
     InvalidConfigFile,
+    ScheduleLimitReached,
+    ScheduleNotFound,
     UnprocessableEntity,
     UnsupportedMediaType,
 )
 from libs.webserver.schemas.general_settings_api_schema import (
     APPLY_GROUP_CONTROLS_SCHEMA,
+    CREATE_SCHEDULE_SCHEMA,
+    DELETE_SCHEDULE_SCHEMA,
     GET_GROUP_CONTROLS_SCHEMA,
     ONE_GENERAL_SETTING_SCHEMA,
     SET_GENERAL_SETTINGS_SCHEMA,
+    UPDATE_SCHEDULE_SCHEMA,
 )
 from loguru import logger
 
@@ -115,6 +121,78 @@ def apply_group_controls():
             "brightness": data_in["brightness"],
         }
     )
+
+
+@general_settings_api.get("/api/settings/general/schedules")
+@login_required
+@swag_from("docs/general_settings_api/get_schedules.yml")
+def get_schedules():
+    """Return all power schedules."""
+    data_out = Executer.instance.general_settings_executer.get_schedules()
+    return jsonify(data_out)
+
+
+@general_settings_api.post("/api/settings/general/schedules")
+@login_required
+@swag_from("docs/general_settings_api/create_schedule.yml")
+def create_schedule():
+    """Create a power schedule for a device or group."""
+    data_in = request.get_json()
+
+    if not validate_schema(data_in, CREATE_SCHEDULE_SCHEMA):
+        return UnprocessableEntity.as_response()
+
+    data_out = Executer.instance.general_settings_executer.create_schedule(data_in)
+
+    if data_out is ScheduleLimitReached:
+        return ScheduleLimitReached.as_response()
+    if data_out is DeviceNotFound:
+        return DeviceNotFound.as_response()
+    if data_out is BadRequest:
+        return BadRequest.as_response()
+
+    return jsonify(data_out)
+
+
+@general_settings_api.put("/api/settings/general/schedules")
+@login_required
+@swag_from("docs/general_settings_api/update_schedule.yml")
+def update_schedule():
+    """Update an existing power schedule."""
+    data_in = request.get_json()
+
+    if not validate_schema(data_in, UPDATE_SCHEDULE_SCHEMA):
+        return UnprocessableEntity.as_response()
+
+    schedule_id = data_in.pop("schedule")
+    data_out = Executer.instance.general_settings_executer.update_schedule(schedule_id, data_in)
+
+    if data_out is ScheduleNotFound:
+        return ScheduleNotFound.as_response()
+    if data_out is DeviceNotFound:
+        return DeviceNotFound.as_response()
+    if data_out is BadRequest:
+        return BadRequest.as_response()
+
+    return jsonify(data_out)
+
+
+@general_settings_api.delete("/api/settings/general/schedules")
+@login_required
+@swag_from("docs/general_settings_api/delete_schedule.yml")
+def delete_schedule():
+    """Delete a power schedule."""
+    data_in = request.get_json()
+
+    if not validate_schema(data_in, DELETE_SCHEDULE_SCHEMA):
+        return UnprocessableEntity.as_response()
+
+    data_out = Executer.instance.general_settings_executer.delete_schedule(data_in["schedule"])
+
+    if data_out is ScheduleNotFound:
+        return ScheduleNotFound.as_response()
+
+    return jsonify(data_out)
 
 
 @general_settings_api.delete("/api/settings/general")

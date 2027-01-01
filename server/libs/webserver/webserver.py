@@ -32,6 +32,7 @@ class Webserver:
         self.webserver_executer = Executer(
             config_lock, notification_queue_in, notification_queue_out, effects_queue, py_audio)
         Webserver.instance = self
+        Executer.instance.general_settings_executer.start_schedules()
 
         self.server = create_app()
 

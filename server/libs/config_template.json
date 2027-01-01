@@ -407,6 +407,7 @@
         "min_volume_threshold": 0.001,
         "n_fft_bins": 24,
         "n_rolling_history": 4,
+        "schedules": {},
         "webserver_port": 8080
     },
     "gradients": {
