@@ -54,6 +54,8 @@ class DeviceSettingsExecuter(ExecuterBase):
 
         self.save_config()
         self.refresh_device(device)
+        if "device_groups" in settings:
+            self.refresh_power_schedules()
 
         return {
             "device": device,
