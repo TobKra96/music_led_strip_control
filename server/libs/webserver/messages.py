@@ -90,6 +90,10 @@ class GroupNotFound(NotFound):
     _message = "Group does not exist."
 
 
+class ScheduleNotFound(NotFound):
+    _message = "Schedule does not exist."
+
+
 class SettingNotFound(NotFound):
     _message = "Setting does not exist."
 
@@ -113,6 +117,10 @@ class DeviceLimitReached(LimitReached):
 
 class GroupLimitReached(LimitReached):
     _message = "Group limit reached. Maximum amount of groups is 100."
+
+
+class ScheduleLimitReached(LimitReached):
+    _message = "Schedule limit reached. Maximum amount of schedules is 100."
 
 
 class AlreadyExists(_Message):

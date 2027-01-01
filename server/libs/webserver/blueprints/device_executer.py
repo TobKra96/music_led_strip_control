@@ -80,6 +80,7 @@ class DeviceExecuter(ExecuterBase):
             self.save_config()
 
             self.refresh_device(self.all_devices_id)
+            self.refresh_power_schedules()
             return {
                 "device_id": new_device_id
             }
@@ -93,6 +94,7 @@ class DeviceExecuter(ExecuterBase):
 
         self.save_config()
         self.refresh_device(self.all_devices_id)
+        self.refresh_power_schedules()
         return {
             "deleted_device": device
         }
@@ -154,6 +156,7 @@ class DeviceExecuter(ExecuterBase):
 
         self.save_config()
         self.refresh_device(self.all_devices_id)
+        self.refresh_power_schedules()
         return self.get_groups()
 
     def remove_invalid_device_groups(self) -> dict[str, dict[str, str]]:
@@ -173,6 +176,7 @@ class DeviceExecuter(ExecuterBase):
         if removed_groups:
             self.save_config()
             self.refresh_device(self.all_devices_id)
+            self.refresh_power_schedules()
         return {
             "removed_groups": removed_groups
         }
