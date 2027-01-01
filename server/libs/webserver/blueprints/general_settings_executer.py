@@ -32,7 +32,7 @@ class GeneralSettingsExecuter(ExecuterBase):
         self.save_config()
         self.refresh_device(self.all_devices_id)
         if "device_groups" in settings or "schedules" in settings:
-            self.sync_schedule_jobs()
+            self.refresh_schedules()
 
         return {"settings": settings}
 
@@ -74,8 +74,7 @@ class GeneralSettingsExecuter(ExecuterBase):
         """Reset all general settings to default."""
         self._reset_config()
         self.refresh_device(self.all_devices_id)
-        self.sync_schedule_jobs()
-        self.apply_schedule_state()
+        self.refresh_schedules()
         return {}
 
     def _reset_config(self) -> None:
@@ -96,8 +95,7 @@ class GeneralSettingsExecuter(ExecuterBase):
             self._config_instance.check_compatibility()
             self._config = self._config_instance.config
             self.refresh_device(self.all_devices_id)
-            self.sync_schedule_jobs()
-            self.apply_schedule_state()
+            self.refresh_schedules()
             return True
         logger.error("Unknown Type.")
         return False
@@ -105,6 +103,10 @@ class GeneralSettingsExecuter(ExecuterBase):
     def start_schedules(self) -> None:
         """Register saved schedules and apply the current on/off window."""
         self._ensure_schedules()
+        self.refresh_schedules()
+
+    def refresh_schedules(self) -> None:
+        """Prune invalid schedules, resync jobs, and apply the current on/off window."""
         self.sync_schedule_jobs()
         self.apply_schedule_state()
 
@@ -132,8 +134,7 @@ class GeneralSettingsExecuter(ExecuterBase):
 
             schedules[schedule_id] = schedule
             self.save_config()
-            self.sync_schedule_jobs()
-            self.apply_schedule_state()
+            self.refresh_schedules()
             return {"schedule": schedule_id, **schedule}
 
         return ScheduleLimitReached
@@ -151,8 +152,7 @@ class GeneralSettingsExecuter(ExecuterBase):
 
         schedules[schedule_id] = schedule
         self.save_config()
-        self.sync_schedule_jobs()
-        self.apply_schedule_state()
+        self.refresh_schedules()
         return {"schedule": schedule_id, **schedule}
 
     def delete_schedule(self, schedule_id: str) -> dict[str, str] | ScheduleNotFound:
@@ -162,8 +162,7 @@ class GeneralSettingsExecuter(ExecuterBase):
             return ScheduleNotFound
 
         self.save_config()
-        self.sync_schedule_jobs()
-        self.apply_schedule_state()
+        self.refresh_schedules()
         return {"deleted_schedule": schedule_id}
 
     def sync_schedule_jobs(self) -> None:

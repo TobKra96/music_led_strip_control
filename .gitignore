@@ -17,6 +17,7 @@ __pycache__/
 # venv
 env
 venv
+.venv/
 
 # other
 .DS_Store
@@ -33,7 +34,3 @@ package-lock.json
 
 server/libs/config_.json
 .vscode/
-
-# misc
-devices.json
-RASPPISSD.md

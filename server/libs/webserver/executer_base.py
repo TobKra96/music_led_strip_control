@@ -117,6 +117,16 @@ class ExecuterBase:
     def refresh_device(self, device_id):
         self.put_into_notification_queue(NotificationEnum.config_refresh, device_id)
 
+    @staticmethod
+    def refresh_power_schedules() -> None:
+        """Prune invalid schedules, resync jobs, and apply the current on/off window."""
+        from libs.webserver.executer import Executer  # noqa: PLC0415
+
+        if not hasattr(Executer, "instance"):
+            return
+
+        Executer.instance.general_settings_executer.refresh_schedules()
+
     def _devices_for_target(self, target: str) -> list[str] | DeviceNotFound:
         """Return device ids represented by a device, group, or ``all_devices``."""
         configs = self._config["device_configs"]

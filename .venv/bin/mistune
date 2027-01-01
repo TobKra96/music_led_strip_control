@@ -1,6 +1,0 @@
-#!/Users/casey/Repos/music_led_strip_control/.venv/bin/python3.12
-import sys
-from mistune.__main__ import cli
-if __name__ == '__main__':
-    sys.argv[0] = sys.argv[0].removesuffix('.exe')
-    sys.exit(cli())
